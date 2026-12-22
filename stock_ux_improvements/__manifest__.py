@@ -1,7 +1,7 @@
 {
     "name": "Mejoras a stock y compras (Adhoc UX)",
     "summary": "Cantidad devuelta y estado de recepción correctos en compras después de un cambio",
-    "version": "20.0.1.0.0",
+    "version": "20.0.1.0.1",
     "category": "Inventory/Inventory",
     "license": "AGPL-3",
     "author": "Zinapsia",

@@ -18,6 +18,8 @@ reposición (cambio) vigente:
 * Al recibir la reposición, la orden vuelve a quedar recibida por completo.
 * Si la reposición se cancela, la devolución vuelve a contar como devuelta.
 * Las devoluciones comunes, sin cambio, siguen contando igual que antes.
+* **Cancelar remanente** cancela solo lo que no va a llegar: la unidad en
+  cambio sigue en el pedido y se puede facturar cuando llega.
 
 **Diferencias con la versión 19.0:** se quitaron las correcciones al asistente
 de devolución, porque Odoo 20.0 ya no tiene ese asistente ni el bloqueo de
