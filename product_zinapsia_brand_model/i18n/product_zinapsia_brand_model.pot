@@ -45,7 +45,7 @@ msgid "Model"
 msgstr ""
 
 #. module: product_zinapsia_brand_model
-#: code:addons/product_zinapsia_brand_model/models/zinapsia_product_brand.py:0
+#: model:ir.model.constraint,message:product_zinapsia_brand_model.constraint_zinapsia_product_brand_name_uniq
 msgid "A brand with this name already exists."
 msgstr ""
 
