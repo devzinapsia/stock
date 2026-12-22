@@ -163,3 +163,81 @@ class TestStockUxImprovements(TransactionCase):
 
         self.assertEqual(line.qty_returned, 1)
         self.assertEqual(line.qty_to_invoice, 1)
+
+    def _receive_partially(self, picking, qty):
+        picking.action_assign()
+        picking.move_ids.quantity = qty
+        picking.move_ids.picked = True
+        action = picking.button_validate()
+        if isinstance(action, dict):
+            self.env[action["res_model"]].with_context(**action["context"]).create({}).process()
+        self.assertEqual(picking.state, "done")
+
+    def _order_with_exchange(self, ordered, received, exchanged, purchase_method="purchase"):
+        """Order, receive (leaving a backorder), return for an exchange."""
+        self.product.purchase_method = purchase_method
+        order = self.env["purchase.order"].create(
+            {
+                "partner_id": self.vendor.id,
+                "order_line": [(0, 0, {"product_id": self.product.id, "product_qty": ordered, "price_unit": 10.0})],
+            }
+        )
+        order.button_confirm()
+        receipt = order.picking_ids
+        if received < ordered:
+            self._receive_partially(receipt, received)
+        else:
+            self._validate(receipt)
+        action = self._return_wizard(receipt, exchanged).action_create_exchanges()
+        return_picking = self.env["stock.picking"].browse(action["res_id"])
+        self._validate(return_picking)
+        exchange_picking = self.env["stock.picking"].search([("return_id", "=", return_picking.id)])
+        return order.order_line, exchange_picking
+
+    def test_cancel_remaining_with_pending_exchange(self):
+        """purchase_stock_ux cancels the replacement: the unit kept can be
+        billed and the other one is a plain return."""
+        for ordered in (2, 3):
+            for purchase_method in ("purchase", "receive"):
+                with self.subTest(ordered=ordered, purchase_method=purchase_method):
+                    line, exchange_picking = self._order_with_exchange(ordered, 2, 1, purchase_method)
+
+                    line.button_cancel_remaining()
+
+                    self.assertEqual(exchange_picking.state, "cancel")
+                    self.assertEqual(line.product_qty, 2)
+                    self.assertEqual(line.qty_received, 1)
+                    self.assertEqual(line.qty_returned, 1)
+                    self.assertEqual(line.qty_to_invoice, 1, "The unit kept can be billed")
+                    self.assertEqual(line.receipt_status, "full")
+                    self.assertTrue(line.order_id.with_returns)
+
+    def test_cancel_remaining_with_received_exchange(self):
+        line, exchange_picking = self._order_with_exchange(3, 2, 1)
+        self._validate(exchange_picking)
+
+        line.button_cancel_remaining()
+
+        self.assertEqual(line.product_qty, 2)
+        self.assertEqual(line.qty_returned, 0)
+        self.assertEqual(line.qty_to_invoice, 2)
+
+    def test_cancel_remaining_with_partly_received_exchange(self):
+        line, exchange_picking = self._order_with_exchange(4, 3, 2)
+        self._receive_partially(exchange_picking, 1)
+
+        line.button_cancel_remaining()
+
+        self.assertEqual(line.qty_received, 2)
+        self.assertEqual(line.product_qty, 2)
+        self.assertEqual(line.qty_to_invoice, 2)
+
+    def test_cancel_remaining_without_exchange(self):
+        line, exchange_picking = self._order_with_exchange(3, 2, 1)
+        exchange_picking.action_cancel()
+
+        line.button_cancel_remaining()
+
+        self.assertEqual(line.product_qty, 2)
+        self.assertEqual(line.qty_returned, 1)
+        self.assertEqual(line.qty_to_invoice, 1)

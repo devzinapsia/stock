@@ -57,6 +57,9 @@ reposición (cambio) vigente:
   (y, por lo tanto, como pendiente de nota de crédito).
 * Las devoluciones comunes (botón **Devolver**) siguen contando igual que
   antes.
+* Si se usa **Cancelar remanente** con la reposición pendiente,
+  ``purchase_stock_ux`` también la cancela: la unidad pasa a contar como
+  devuelta y lo que quedó en la empresa se puede facturar.
 
 **Table of contents**
 
