@@ -8,6 +8,8 @@ Zinapsia Product Brand and Model
 
 |badge1|
 
+This version of the module targets Odoo 20.0.
+
 This module adds a configurable Brand catalog and a free-text Model field
 to products.
 

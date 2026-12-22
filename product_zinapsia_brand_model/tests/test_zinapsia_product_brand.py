@@ -1,3 +1,5 @@
+from odoo.exceptions import AccessError
+from odoo.tests import new_test_user
 from odoo.tests.common import TransactionCase
 from odoo.tools import mute_logger
 
@@ -54,7 +56,30 @@ class TestZinapsiaProductBrand(TransactionCase):
                 self.env["zinapsia.product.brand"].create({"name": "Acme"})
 
     def test_brand_chatter(self):
-        self.assertIn("mail.thread", self.brand._inherit if isinstance(self.brand._inherit, list) else [self.brand._inherit])
+        self.assertIsInstance(self.brand, self.env.registry["mail.thread"])
         self.assertTrue(hasattr(self.brand, "message_ids"))
         self.brand.message_post(body="Test message")
         self.assertTrue(self.brand.message_ids)
+
+    def test_views_load(self):
+        for model, views in (
+            ("zinapsia.product.brand", ("list", "form", "search")),
+            ("product.template", ("list", "form", "search", "kanban")),
+        ):
+            for view_type in views:
+                with self.subTest(model=model, view_type=view_type):
+                    view = self.env[model].get_view(view_type=view_type)
+                    if model == "product.template" and view_type != "search":
+                        self.assertIn("zinapsia_model", view["arch"])
+
+    def test_access_rights(self):
+        stock_user = new_test_user(self.env, login="brand_user", groups="stock.group_stock_user")
+        manager = new_test_user(self.env, login="brand_manager", groups="stock.group_stock_manager")
+        plain_user = new_test_user(self.env, login="brand_plain", groups="base.group_user")
+
+        self.assertEqual(self.brand.with_user(stock_user).name, "Acme")
+        with self.assertRaises(AccessError):
+            self.brand.with_user(stock_user).write({"name": "Changed"})
+        self.brand.with_user(manager).write({"name": "Changed"})
+        self.env["zinapsia.product.brand"].with_user(manager).create({"name": "New"}).unlink()
+        self.assertFalse(self.brand.with_user(plain_user).has_access("read"))
